@@ -41,6 +41,7 @@ public class PojavApplication extends Application {
 		ContextExecutor.setApplication(this);
 
 		Thread.setDefaultUncaughtExceptionHandler((thread, th) -> {
+			CrashSaver.save(PojavApplication.this, th);
 			boolean storagePermAllowed = (Build.VERSION.SDK_INT >= 29 || ActivityCompat.checkSelfPermission(PojavApplication.this, android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) && Tools.checkStorageRoot();
 			File crashFile = new File(storagePermAllowed ? PathManager.DIR_LAUNCHER_LOG : PathManager.DIR_DATA, "latestcrash.txt");
 			try {
@@ -78,6 +79,7 @@ public class PojavApplication extends Application {
 												.concat("/x86");
 			}
 		} catch (Throwable throwable) {
+			CrashSaver.save(this, throwable);
 			Intent ferrorIntent = new Intent(this, ErrorActivity.class);
 			ferrorIntent.putExtra("throwable", throwable);
 			ferrorIntent.setFlags(FLAG_ACTIVITY_NEW_TASK);
@@ -108,6 +110,12 @@ public class PojavApplication extends Application {
     protected void attachBaseContext(Context base) {
 		ContextExecutor.setApplication(this);
         super.attachBaseContext(LocaleHelper.Companion.setLocale(base));
+		// Also catch crashes that happen before onCreate()
+		Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
+		Thread.setDefaultUncaughtExceptionHandler((thread, th) -> {
+			CrashSaver.save(this, th);
+			if (previous != null) previous.uncaughtException(thread, th);
+		});
     }
 
     @Override
