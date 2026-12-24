@@ -13,6 +13,7 @@ import com.movtery.zalithlauncher.databinding.DialogOperationFileBinding;
 import com.movtery.zalithlauncher.task.Task;
 import com.movtery.zalithlauncher.utils.file.FileTools;
 import com.movtery.zalithlauncher.utils.file.PasteFile;
+import com.movtery.zalithlauncher.utils.file.ShareFolder;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -95,7 +96,11 @@ public class FilesDialog extends FullScreenDialog implements DraggableDialog.Dia
         if (mSelectedFiles.size() == 1) { //单选模式
             File file = mSelectedFiles.get(0);
             binding.shareView.setOnClickListener(view -> {
-                FileTools.shareFile(getContext(), file);
+                if (file.isDirectory()) {
+                    ShareFolder.compressAndShare(getContext(), file);
+                } else {
+                    FileTools.shareFile(getContext(), file);
+                }
                 closeDialog();
             });
             binding.renameView.setOnClickListener(view -> {
